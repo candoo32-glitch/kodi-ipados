@@ -503,6 +503,26 @@ whole_archive(_MAIN_LIBRARIES ${core_DEPENDS})
 target_link_libraries(${APP_NAME_LC} ${_MAIN_LIBRARIES} lib${APP_NAME_LC} ${DEPLIBS})
 unset(_MAIN_LIBRARIES)
 
+# Experimental Swift Playgrounds host: reuse the same native Kodi link graph.
+option(ENABLE_PLAYGROUNDS_FRAMEWORK "Build experimental iOS Kodi host framework" OFF)
+if(ENABLE_PLAYGROUNDS_FRAMEWORK)
+  if(NOT CORE_SYSTEM_NAME STREQUAL "darwin_embedded" OR NOT CMAKE_OSX_SYSROOT MATCHES "iphoneos")
+    message(FATAL_ERROR "Playgrounds framework requires an iOS device build")
+  endif()
+  set(_bridge ${CMAKE_SOURCE_DIR}/xbmc/platform/darwin/ios/PlaygroundsBridge)
+  add_library(KodiPlaygrounds SHARED ${_bridge}/KodiPlaygrounds.mm ${_bridge}/KodiPlaygrounds.h)
+  add_dependencies(KodiPlaygrounds ${APP_NAME_LC}-libraries)
+  whole_archive(_PLAYGROUNDS_LIBS ${core_DEPENDS})
+  target_link_libraries(KodiPlaygrounds PRIVATE ${_PLAYGROUNDS_LIBS} lib${APP_NAME_LC} ${DEPLIBS})
+  unset(_PLAYGROUNDS_LIBS)
+  target_include_directories(KodiPlaygrounds PRIVATE ${CMAKE_SOURCE_DIR}/xbmc)
+  set_target_properties(KodiPlaygrounds PROPERTIES FRAMEWORK TRUE
+    FRAMEWORK_VERSION A MACOSX_FRAMEWORK_IDENTIFIER org.xbmc.kodi.playgrounds
+    PUBLIC_HEADER "${_bridge}/KodiPlaygrounds.h"
+    XCODE_ATTRIBUTE_DEFINES_MODULE YES XCODE_ATTRIBUTE_CLANG_ENABLE_MODULES YES
+    XCODE_ATTRIBUTE_CODE_SIGNING_ALLOWED NO)
+endif()
+
 if(${CORE_SYSTEM_NAME} MATCHES "windows")
   set(_bundle_dir $<TARGET_FILE_DIR:${APP_NAME_LC}>)
 else()

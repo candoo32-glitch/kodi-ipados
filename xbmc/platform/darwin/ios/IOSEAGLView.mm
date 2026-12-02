@@ -409,7 +409,9 @@
     // reload Lowtide/AppleTV, boo.
     [g_xbmcController enableScreenSaver];
     [g_xbmcController enableSystemSleep];
-    exit(0);
+    if (![g_xbmcController isPlaygroundsEmbedded])
+      exit(0);
+    // Kodi cannot safely restart in-process yet; relaunch the host after Quit.
   }
 }
 //--------------------------------------------------------------

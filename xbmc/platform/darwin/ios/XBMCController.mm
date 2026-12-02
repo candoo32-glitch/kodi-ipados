@@ -564,6 +564,18 @@ public:
 //--------------------------------------------------------------
 - (id)initWithFrame:(CGRect)frame withScreen:(UIScreen *)screen
 {
+  return [self initWithFrame:frame withScreen:screen embedded:NO];
+}
+
+- (id)initForPlaygrounds
+{
+  return [self initWithFrame:UIScreen.mainScreen.bounds withScreen:UIScreen.mainScreen embedded:YES];
+}
+
+- (BOOL)isPlaygroundsEmbedded { return m_playgroundsEmbedded; }
+
+- (id)initWithFrame:(CGRect)frame withScreen:(UIScreen *)screen embedded:(BOOL)embedded
+{
   PRINT_SIGNATURE();
   m_screenIdx = 0;
   self = [super init];
@@ -575,12 +587,16 @@ public:
   m_isPlayingBeforeInactive = NO;
   m_bgTask = UIBackgroundTaskInvalid;
 
+  m_playgroundsEmbedded = embedded;
+  if (!embedded)
+  {
   m_window = [[UIWindow alloc] initWithFrame:frame];
   [m_window setRootViewController:self];
   m_window.screen = screen;
   /* Turn off autoresizing */
   m_window.autoresizingMask = 0;
   m_window.autoresizesSubviews = NO;
+  }
 
   NSNotificationCenter *center;
   center = [NSNotificationCenter defaultCenter];
@@ -591,9 +607,10 @@ public:
 
   orientation = UIInterfaceOrientationLandscapeLeft;
 
-  [m_window makeKeyAndVisible];
   g_xbmcController = self;
   MPNPInfoManager = [DarwinEmbedNowPlayingInfoManager new];
+  if (!embedded)
+    [m_window makeKeyAndVisible];
 
   return self;
 }
@@ -650,6 +667,11 @@ public:
 -(void) viewDidAppear:(BOOL)animated
 {
   [super viewDidAppear:animated];
+  if (m_playgroundsEmbedded && !m_playgroundsStarted)
+  {
+    m_playgroundsStarted = YES;
+    [self startAnimation];
+  }
 
   [self becomeFirstResponder];
   [[UIApplication sharedApplication] beginReceivingRemoteControlEvents];
@@ -705,7 +727,7 @@ public:
 //--------------------------------------------------------------
 - (CGRect)fullscreenSubviewFrame
 {
-  return UIEdgeInsetsInsetRect(self.view.bounds, m_window.safeAreaInsets);
+  return UIEdgeInsetsInsetRect(self.view.bounds, (m_playgroundsEmbedded ? self.view.safeAreaInsets : m_window.safeAreaInsets));
 }
 //--------------------------------------------------------------
 - (void)onXbmcAlive
@@ -728,7 +750,7 @@ public:
   // apply safe area to Kodi GUI
   UIEdgeInsets __block insets;
   auto getInsets = ^{
-    insets = m_window.safeAreaInsets;
+    insets = (m_playgroundsEmbedded ? self.view.safeAreaInsets : m_window.safeAreaInsets);
   };
   if (isMainThread)
     getInsets();
@@ -845,6 +867,8 @@ public:
 //--------------------------------------------------------------
 - (void) activateScreen: (UIScreen *)screen  withOrientation:(UIInterfaceOrientation)newOrientation
 {
+  if (m_playgroundsEmbedded)
+    return; // SwiftUI owns the host window and its orientation.
   // Since ios7 we have to handle the orientation manually
   // it differs by 90 degree between internal and external screen
   float   angle = 0;

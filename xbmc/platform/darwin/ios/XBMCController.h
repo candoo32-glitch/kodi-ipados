@@ -21,6 +21,8 @@
 @interface XBMCController : UIViewController <UIGestureRecognizerDelegate, UIKeyInput>
 {
   UIWindow *m_window;
+  BOOL m_playgroundsEmbedded;
+  BOOL m_playgroundsStarted;
   IOSEAGLView  *m_glView;
   int m_screensaverTimeout;
 
@@ -80,6 +82,8 @@
 - (bool) changeScreen: (unsigned int)screenIdx withMode:(UIScreenMode *)mode;
 - (void) activateScreen: (UIScreen *)screen withOrientation:(UIInterfaceOrientation)newOrientation;
 - (id)   initWithFrame:(CGRect)frame withScreen:(UIScreen *)screen;
+- (id)initForPlaygrounds;
+- (BOOL)isPlaygroundsEmbedded;
 - (CVEAGLContext)getEAGLContextObj;
 @end
 
