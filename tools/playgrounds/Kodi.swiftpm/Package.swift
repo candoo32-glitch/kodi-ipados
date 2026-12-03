@@ -21,7 +21,7 @@ let package = Package(
             name: "AppModule",
             dependencies: ["KodiPlaygrounds"],
             path: "Sources",
-            resources: [.copy("KodiAppHome")]
+            resources: [.copy("KodiRuntime")]
         )
     ]
 )

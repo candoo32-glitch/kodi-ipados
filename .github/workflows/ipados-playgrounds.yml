@@ -16,6 +16,11 @@ jobs:
     timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: /Users/Shared/xbmc-depends
+          key: kodi-ios-deps-macos15-intel-xcode16.4-${{ hashFiles('tools/depends/**') }}
+          restore-keys: kodi-ios-deps-macos15-intel-xcode16.4-
       - name: Build ARM64 iOS dependencies
         run: |
           xcodebuild -version
@@ -39,11 +44,16 @@ jobs:
           framework="$(find build-ios -type d -name KodiPlaygrounds.framework -print -quit)"
           test -n "$framework"
           cp -R tools/playgrounds/Kodi.swiftpm "$RUNNER_TEMP/Kodi.swiftpm"
-          mkdir -p "$RUNNER_TEMP/Kodi.swiftpm/Sources/KodiAppHome"
+          runtime_root="$RUNNER_TEMP/Kodi.swiftpm/Sources/KodiRuntime"
+          mkdir -p "$runtime_root/AppHome"
           for resource in addons media system userdata; do
             test -d "build-ios/$resource"
-            rsync -a --delete "build-ios/$resource/" "$RUNNER_TEMP/Kodi.swiftpm/Sources/KodiAppHome/$resource/"
+            rsync -a --delete "build-ios/$resource/" "$runtime_root/AppHome/$resource/"
           done
+          depends_prefix="$(sed -n 's/^CMAKE_INSTALL_PREFIX:PATH=//p' build-ios/CMakeCache.txt)"
+          python_version="$(awk -F= '$1 == "VERSION" { split($2, v, "."); print v[1] "." v[2] }' tools/depends/target/python3/PYTHON3-VERSION)"
+          test -d "$depends_prefix/lib/python$python_version"
+          rsync -a --delete "$depends_prefix/lib/python$python_version/" "$runtime_root/lib/python$python_version/"
           xcodebuild -create-xcframework -framework "$framework" -output "$RUNNER_TEMP/Kodi.swiftpm/KodiPlaygrounds.xcframework"
           ditto -c -k --keepParent "$RUNNER_TEMP/Kodi.swiftpm" Kodi-Playgrounds-experimental.zip
       - uses: actions/upload-artifact@v4
