@@ -33,7 +33,10 @@ jobs:
       - name: Generate Xcode project
         run: |
           set -o pipefail
-          make -C tools/depends/target/cmakebuildsys BUILD_DIR="$PWD/build-ios" CMAKE_EXTRA_ARGUMENTS="-DENABLE_PLAYGROUNDS_FRAMEWORK=ON -DENABLE_XCODE_ADDONBUILD=ON -DADDONS_TO_BUILD='vfs.smb' -DCMAKE_OSX_SYSROOT=iphoneos -DCMAKE_OSX_ARCHITECTURES=arm64" 2>&1 | tee build-ios/framework-configure.log
+          mkdir -p build-ios
+          ios_sdk="$(xcrun --sdk iphoneos --show-sdk-path)"
+          cmake_arguments="-DENABLE_PLAYGROUNDS_FRAMEWORK=ON -DENABLE_XCODE_ADDONBUILD=ON -DADDONS_TO_BUILD='vfs.smb' -DCMAKE_OSX_SYSROOT=$ios_sdk -DCMAKE_OSX_ARCHITECTURES=arm64"
+          make -C tools/depends/target/cmakebuildsys BUILD_DIR="$PWD/build-ios" CMAKE_EXTRA_ARGUMENTS="$cmake_arguments" 2>&1 | tee build-ios/framework-configure.log
       - name: Build Kodi iOS runtime and add-ons
         run: |
           set -o pipefail
@@ -79,5 +82,8 @@ jobs:
         if: always()
         with:
           name: framework-build-log
-          path: build-ios/*.log
+          path: |
+            build-ios/*.log
+            build-ios/CMakeFiles/CMakeError.log
+            build-ios/CMakeFiles/CMakeOutput.log
           if-no-files-found: ignore
