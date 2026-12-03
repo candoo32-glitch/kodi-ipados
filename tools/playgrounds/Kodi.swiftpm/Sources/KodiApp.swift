@@ -38,7 +38,7 @@ struct KodiView: UIViewControllerRepresentable {
         guard let runtimeRoot = Bundle.module.resourceURL?.appendingPathComponent("KodiRuntime") else {
             fatalError("Kodi runtime resources are missing from this app package")
         }
-        let appHome = runtimeRoot.appendingPathComponent("AppHome")
+        let appHome = runtimeRoot.appendingPathComponent("AppData/AppHome")
         runtimeRoot.path.withCString { runtimePath in
             setenv("PYTHONHOME", runtimePath, 1)
             setenv("PYTHONPATH", runtimePath, 1)

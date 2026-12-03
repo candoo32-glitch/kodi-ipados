@@ -1,6 +1,6 @@
 # Kodi iPadOS / Swift Playgrounds — engineering handoff
 
-Last updated: 2026-12-02. Status: **experimental, not yet runnable or build-validated**.
+Last updated: 2026-12-03. Status: **experimental; CI framework build and on-device run pending**.
 
 ## Goals and constraints
 
@@ -31,16 +31,18 @@ GitHub macOS runner builds the C/C++ dependencies and Kodi framework; the iPad c
 | `CMakeLists.txt` | Opt-in ENABLE_PLAYGROUNDS_FRAMEWORK and KodiPlaygrounds dynamic framework target linked to existing Kodi dependency graph |
 | `xbmc/platform/darwin/ios/PlaygroundsBridge/KodiPlaygrounds.h` | Public Objective-C interface returning UIViewController |
 | `xbmc/platform/darwin/ios/PlaygroundsBridge/KodiPlaygrounds.mm` | Main-thread singleton controller factory, AVAudioSession playback setup |
-| `tools/playgrounds/Kodi.swiftpm/Package.swift` | Experimental AppleProductTypes iPad app manifest, local-network capability, local XCFramework binary target |
-| `tools/playgrounds/Kodi.swiftpm/Sources/KodiApp.swift` | Minimal SwiftUI host wrapping native controller |
-| `.github/workflows/ipados-playgrounds.yml` | macos-15 ARM64 dependency build, CMake/Xcode framework build, XCFramework and ZIP packaging |
+| `tools/playgrounds/Kodi.swiftpm/Package.swift` | Starter AppleProductTypes iPad app manifest; CI generates binary targets for the host and Kodi runtime frameworks |
+| `tools/playgrounds/Kodi.swiftpm/Sources/KodiApp.swift` | SwiftUI host wraps the native controller, configures Kodi/Python resource roots, and forwards app lifecycle events |
+| `tools/playgrounds/Kodi.swiftpm/Sources/KodiRuntime` | Generated package resources contain Kodi's `AppData/AppHome` tree and matching Python runtime |
+| `tools/playgrounds/generate_package_manifest.py` | Generates package binary targets matching Kodi's XCFramework names |
+| `.github/workflows/ipados-playgrounds.yml` | macos-15 Intel dependency, iOS app/add-on, host framework builds, and Playgrounds package assembly |
 | `tools/playgrounds/README.md` | Project documentation (this file) |
 
 ## Build and artifacts
 
 Enable Actions on the fork if required. Open [Actions](https://github.com/candoo32-glitch/kodi-ipados/actions), select **Experimental iPadOS Kodi framework**, and dispatch against the working branch. The workflow also triggers on relevant pushes, including this README.
 
-The workflow uses `tools/depends/bootstrap`, `./configure --host=aarch64-apple-darwin --with-platform=ios --enable-debug=no`, and make, then generates an Xcode project with ENABLE_PLAYGROUNDS_FRAMEWORK=ON and builds the KodiPlaygrounds target with signing disabled. It attempts to package the device-only framework with xcodebuild -create-xcframework, alongside the Swift package.
+The workflow uses `tools/depends/bootstrap`, `./configure --host=aarch64-apple-darwin --with-platform=ios --enable-debug=no`, and make. CMake then generates an Xcode project with an explicit `iphoneos` sysroot and arm64 architecture, enables Kodi's iOS add-on build for `vfs.smb`, and builds both Kodi's native iOS app target and the experimental framework. Kodi's own post-build packagers stage the system assets, Python runtime, and signed dynamic add-on/dependency frameworks. CI copies the app data into the Swift package resources and packages every generated framework as an XCFramework binary target. The host sets `KODI_HOME`, `KODI_BIN_HOME`, `PYTHONHOME`, and `PYTHONPATH` before starting Kodi.
 
 Expected artifacts (not confirmed to exist): Kodi-Playgrounds-experimental containing Kodi-Playgrounds-experimental.zip; framework-build-log containing framework-build.log when generated. Download/extract the ZIP and open Kodi.swiftpm in Swift Playgrounds only once the required binary exists. Signing and embedding must still be validated.
 
@@ -48,10 +50,10 @@ First workflow [46997741367](https://github.com/candoo32-glitch/kodi-ipados/acti
 
 ## Known blockers and next engineering steps
 
-1. Obtain a stock Piers iOS build baseline using the available SDK and modern Xcode; upstream docs reference older tooling. Diagnose the first failed CI step before changing unrelated components. Verify framework target links all internal libraries, exports a usable module, and includes appropriate headers, architectures and dependent dylibs. Check that the device SDK guard accepts the generated CMake configuration.
-2. Validate the AppleProductTypes manifest and local binary target in actual Swift Playgrounds. The manifest is a prototype, not confirmed compatible. Check whether dynamic frameworks and required signing are supported in this environment.
-3. Package Kodi system files, skins, add-ons, shared libraries and other required assets. The initial workflow does NOT stage them. Review stock iOS packaging and special:// path initialization, adapt SwiftPM resource bundle paths, and ensure writable userdata persists. A linked framework alone cannot start Kodi successfully.
-4. Complete lifecycle forwarding (scene active/background, screen notifications, audio interruptions). Verify thread ownership, layout/resizing, singleton lifetime and safe shutdown. Embedded Quit does not terminate the host; the Kodi engine is not safe to restart in-process yet. Relaunch the host process. Do not claim that suppressing exit alone solves cleanup.
+1. Complete the CI build. Verify the framework links its internal libraries, exports a usable module, and packages with the expected arm64 device architecture, runtime frameworks, and SMB add-on. Earlier workflow runs stopped during CMake generation; the current run includes an explicit device sysroot.
+2. Validate the AppleProductTypes manifest and local binary target in Swift Playgrounds on the iPad. Confirm the device can sign/embed the dynamic framework and load the generated resource bundle.
+3. Confirm Kodi discovers all system files, skins, add-ons, Python, and shared libraries from the Swift package resources and that writable userdata persists across relaunches.
+4. Lifecycle callbacks are forwarded for active, background, and termination events. Verify thread ownership, safe-area/rotation, audio interruptions, singleton lifetime, and safe shutdown. Embedded Quit does not terminate the host; Kodi is not safe to restart in-process yet. Relaunch the host process after Quit.
 5. Preserve the existing OpenGL ES 2 renderer initially. Inspected iOS code uses an RGBA8 drawable and contains a 1080p framebuffer cap in its screen sizing logic; check actual behavior. HDR / 10-bit presentation is unverified. A future Metal/EDR path may be needed, separately from decoder support.
 6. Verify playback and network access locally. Keep server credentials out of commits and diagnostic logs. No secrets or media should be stored in this public fork.
 

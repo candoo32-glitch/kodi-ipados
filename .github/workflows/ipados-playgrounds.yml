@@ -33,7 +33,13 @@ jobs:
       - name: Generate Xcode project
         run: |
           set -o pipefail
-          make -C tools/depends/target/cmakebuildsys BUILD_DIR="$PWD/build-ios" CMAKE_EXTRA_ARGUMENTS="-DENABLE_PLAYGROUNDS_FRAMEWORK=ON -DCMAKE_OSX_SYSROOT=iphoneos -DCMAKE_OSX_ARCHITECTURES=arm64" 2>&1 | tee build-ios/framework-configure.log
+          make -C tools/depends/target/cmakebuildsys BUILD_DIR="$PWD/build-ios" CMAKE_EXTRA_ARGUMENTS="-DENABLE_PLAYGROUNDS_FRAMEWORK=ON -DENABLE_XCODE_ADDONBUILD=ON -DADDONS_TO_BUILD='vfs.smb' -DCMAKE_OSX_SYSROOT=iphoneos -DCMAKE_OSX_ARCHITECTURES=arm64" 2>&1 | tee build-ios/framework-configure.log
+      - name: Build Kodi iOS runtime and add-ons
+        run: |
+          set -o pipefail
+          cd build-ios
+          xcodebuild -target kodi -configuration Release -sdk iphoneos CODE_SIGNING_ALLOWED=NO build | tee kodi-build.log
+        shell: bash
       - name: Build experimental framework
         run: |
           cd build-ios
@@ -45,16 +51,24 @@ jobs:
           test -n "$framework"
           cp -R tools/playgrounds/Kodi.swiftpm "$RUNNER_TEMP/Kodi.swiftpm"
           runtime_root="$RUNNER_TEMP/Kodi.swiftpm/Sources/KodiRuntime"
-          mkdir -p "$runtime_root/AppHome"
-          for resource in addons media system userdata; do
-            test -d "build-ios/$resource"
-            rsync -a --delete "build-ios/$resource/" "$runtime_root/AppHome/$resource/"
-          done
-          depends_prefix="$(sed -n 's/^CMAKE_INSTALL_PREFIX:PATH=//p' build-ios/CMakeCache.txt)"
-          python_version="$(awk -F= '$1 == "VERSION" { split($2, v, "."); print v[1] "." v[2] }' tools/depends/target/python3/PYTHON3-VERSION)"
-          test -d "$depends_prefix/lib/python$python_version"
-          rsync -a --delete "$depends_prefix/lib/python$python_version/" "$runtime_root/lib/python$python_version/"
+          kodi_app="$(find build-ios -type d -iname Kodi.app -print -quit)"
+          test -n "$kodi_app"
+          test -d "$kodi_app/AppData/AppHome"
+          test -d "$kodi_app/lib"
+          rsync -a --delete "$kodi_app/AppData/" "$runtime_root/AppData/"
+          rsync -a --delete "$kodi_app/lib/" "$runtime_root/lib/"
           xcodebuild -create-xcframework -framework "$framework" -output "$RUNNER_TEMP/Kodi.swiftpm/KodiPlaygrounds.xcframework"
+          framework_index=0
+          for runtime_framework in "$kodi_app/Frameworks/"*.framework; do
+            [ -d "$runtime_framework" ] || continue
+            runtime_name="$(basename "$runtime_framework" .framework)"
+            framework_index=$((framework_index + 1))
+            test ! -e "$RUNNER_TEMP/Kodi.swiftpm/$runtime_name.xcframework"
+            xcodebuild -create-xcframework -framework "$runtime_framework" \
+              -output "$RUNNER_TEMP/Kodi.swiftpm/$runtime_name.xcframework"
+          done
+          test "$framework_index" -gt 0
+          python3 tools/playgrounds/generate_package_manifest.py "$RUNNER_TEMP/Kodi.swiftpm"
           ditto -c -k --keepParent "$RUNNER_TEMP/Kodi.swiftpm" Kodi-Playgrounds-experimental.zip
       - uses: actions/upload-artifact@v4
         if: success()
@@ -65,5 +79,5 @@ jobs:
         if: always()
         with:
           name: framework-build-log
-          path: build-ios/framework-*.log
+          path: build-ios/*.log
           if-no-files-found: ignore
