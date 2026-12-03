@@ -513,7 +513,10 @@ if(ENABLE_PLAYGROUNDS_FRAMEWORK)
   add_library(KodiPlaygrounds SHARED ${_bridge}/KodiPlaygrounds.mm ${_bridge}/KodiPlaygrounds.h)
   add_dependencies(KodiPlaygrounds ${APP_NAME_LC}-libraries)
   whole_archive(_PLAYGROUNDS_LIBS ${core_DEPENDS})
-  target_link_libraries(KodiPlaygrounds PRIVATE ${_PLAYGROUNDS_LIBS} lib${APP_NAME_LC} ${DEPLIBS})
+  # The Xcode FFmpeg link wrapper supplies these archives to the Kodi executable,
+  # but not to this additional framework target.
+  target_link_libraries(KodiPlaygrounds PRIVATE ${_PLAYGROUNDS_LIBS} lib${APP_NAME_LC} ${DEPLIBS}
+    avcodec avdevice avfilter avformat avutil postproc swresample swscale)
   unset(_PLAYGROUNDS_LIBS)
   target_include_directories(KodiPlaygrounds PRIVATE ${CMAKE_SOURCE_DIR}/xbmc)
   set_target_properties(KodiPlaygrounds PROPERTIES FRAMEWORK TRUE
