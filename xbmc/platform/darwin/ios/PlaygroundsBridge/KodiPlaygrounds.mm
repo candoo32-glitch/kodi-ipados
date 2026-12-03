@@ -16,4 +16,34 @@
   });
   return controller;
 }
+
++ (void)applicationWillResignActive
+{
+  if (g_xbmcController && g_xbmcController.isAnimating)
+  {
+    [g_xbmcController pauseAnimation];
+    [g_xbmcController becomeInactive];
+  }
+}
+
++ (void)applicationDidBecomeActive
+{
+  if (g_xbmcController && g_xbmcController.isAnimating)
+  {
+    [g_xbmcController resumeAnimation];
+    [g_xbmcController enterForeground];
+  }
+}
+
++ (void)applicationDidEnterBackground
+{
+  if (g_xbmcController && g_xbmcController.isAnimating)
+    [g_xbmcController enterBackground];
+}
+
++ (void)applicationWillTerminate
+{
+  if (g_xbmcController && g_xbmcController.isAnimating)
+    [g_xbmcController stopAnimation];
+}
 @end

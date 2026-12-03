@@ -17,6 +17,11 @@ let package = Package(
     ],
     targets: [
         .binaryTarget(name: "KodiPlaygrounds", path: "KodiPlaygrounds.xcframework"),
-        .executableTarget(name: "AppModule", dependencies: ["KodiPlaygrounds"], path: "Sources")
+        .executableTarget(
+            name: "AppModule",
+            dependencies: ["KodiPlaygrounds"],
+            path: "Sources",
+            resources: [.copy("KodiAppHome")]
+        )
     ]
 )

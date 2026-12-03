@@ -39,6 +39,11 @@ jobs:
           framework="$(find build-ios -type d -name KodiPlaygrounds.framework -print -quit)"
           test -n "$framework"
           cp -R tools/playgrounds/Kodi.swiftpm "$RUNNER_TEMP/Kodi.swiftpm"
+          mkdir -p "$RUNNER_TEMP/Kodi.swiftpm/Sources/KodiAppHome"
+          for resource in addons media system userdata; do
+            test -d "build-ios/$resource"
+            rsync -a --delete "build-ios/$resource/" "$RUNNER_TEMP/Kodi.swiftpm/Sources/KodiAppHome/$resource/"
+          done
           xcodebuild -create-xcframework -framework "$framework" -output "$RUNNER_TEMP/Kodi.swiftpm/KodiPlaygrounds.xcframework"
           ditto -c -k --keepParent "$RUNNER_TEMP/Kodi.swiftpm" Kodi-Playgrounds-experimental.zip
       - uses: actions/upload-artifact@v4
