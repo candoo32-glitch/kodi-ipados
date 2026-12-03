@@ -1,6 +1,6 @@
 # Kodi iPadOS / Swift Playgrounds — engineering handoff
 
-Last updated: 2026-12-03. Status: **experimental; CI framework build and on-device run pending**.
+Last updated: 2026-12-03. Status: **experimental; framework build and on-device run pending**.
 
 ## Goals and constraints
 
@@ -43,6 +43,8 @@ GitHub macOS runner builds the C/C++ dependencies and Kodi framework; the iPad c
 Enable Actions on the fork if required. Open [Actions](https://github.com/candoo32-glitch/kodi-ipados/actions), select **Experimental iPadOS Kodi framework**, and dispatch against the working branch. The workflow also triggers on relevant pushes, including this README.
 
 The workflow uses `tools/depends/bootstrap`, `./configure --host=aarch64-apple-darwin --with-platform=ios --enable-debug=no`, and make. CMake then generates an Xcode project using the absolute iPhoneOS SDK path and arm64 architecture, enables Kodi's iOS add-on build for `vfs.smb`, and builds both Kodi's native iOS app target and the experimental framework. Kodi's own post-build packagers stage the system assets, Python runtime, and dynamic add-on/dependency frameworks. CI copies the app data into the Swift package resources and packages every generated framework as an XCFramework binary target. The host sets `KODI_HOME`, `KODI_BIN_HOME`, `PYTHONHOME`, and `PYTHONPATH` before starting Kodi.
+
+The latest run, [47107650800](https://github.com/candoo32-glitch/kodi-ipados/actions/runs/47107650800), completed iOS dependency compilation and CMake project generation. Its Kodi app build was still compiling when the 180-minute job limit canceled it; no compiler error was recorded and no app artifact was produced. The CMake device-SDK check now accepts Xcode's `iPhoneOS` capitalization, and the workflow timeout is raised to 360 minutes for the full native build and package assembly.
 
 Expected artifacts (not confirmed to exist): Kodi-Playgrounds-experimental containing Kodi-Playgrounds-experimental.zip; framework-build-log containing framework-build.log when generated. Download/extract the ZIP and open Kodi.swiftpm in Swift Playgrounds only once the required binary exists. Signing and embedding must still be validated.
 
