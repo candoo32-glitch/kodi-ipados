@@ -40,6 +40,7 @@ struct KodiView: UIViewControllerRepresentable {
         }
         resourceRoot.path.withCString { path in
             setenv("KODI_HOME", path, 1)
+            setenv("KODI_BIN_HOME", path, 1)
         }
         KodiPlaygroundsHost.makeController()
     }
