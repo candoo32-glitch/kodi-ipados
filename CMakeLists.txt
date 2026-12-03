@@ -506,7 +506,7 @@ unset(_MAIN_LIBRARIES)
 # Experimental Swift Playgrounds host: reuse the same native Kodi link graph.
 option(ENABLE_PLAYGROUNDS_FRAMEWORK "Build experimental iOS Kodi host framework" OFF)
 if(ENABLE_PLAYGROUNDS_FRAMEWORK)
-  if(NOT CORE_SYSTEM_NAME STREQUAL "darwin_embedded" OR NOT CMAKE_OSX_SYSROOT MATCHES "iphoneos")
+  if(NOT CORE_SYSTEM_NAME STREQUAL "darwin_embedded" OR NOT CMAKE_OSX_SYSROOT MATCHES "[iI]PhoneOS")
     message(FATAL_ERROR "Playgrounds framework requires an iOS device build")
   endif()
   set(_bridge ${CMAKE_SOURCE_DIR}/xbmc/platform/darwin/ios/PlaygroundsBridge)
