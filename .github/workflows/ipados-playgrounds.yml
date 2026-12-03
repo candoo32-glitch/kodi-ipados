@@ -27,7 +27,8 @@ jobs:
           make -j"$(getconf _NPROCESSORS_ONLN)"
       - name: Generate Xcode project
         run: |
-          make -C tools/depends/target/cmakebuildsys BUILD_DIR="$PWD/build-ios" CMAKE_EXTRA_ARGUMENTS="-DENABLE_PLAYGROUNDS_FRAMEWORK=ON"
+          set -o pipefail
+          make -C tools/depends/target/cmakebuildsys BUILD_DIR="$PWD/build-ios" CMAKE_EXTRA_ARGUMENTS="-DENABLE_PLAYGROUNDS_FRAMEWORK=ON -DCMAKE_OSX_SYSROOT=iphoneos -DCMAKE_OSX_ARCHITECTURES=arm64" 2>&1 | tee build-ios/framework-configure.log
       - name: Build experimental framework
         run: |
           cd build-ios
@@ -49,5 +50,5 @@ jobs:
         if: always()
         with:
           name: framework-build-log
-          path: build-ios/framework-build.log
+          path: build-ios/framework-*.log
           if-no-files-found: ignore
